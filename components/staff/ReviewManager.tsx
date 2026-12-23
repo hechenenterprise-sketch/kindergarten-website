@@ -1,22 +1,14 @@
 "use client";
 
-import {useCallback, useEffect, useState} from "react";
-
-type ReviewItem = {
-  _id: string;
-  section: "news" | "gallery" | "brochure";
-  payloadJson: string;
-  submittedByName?: string;
-  submittedByRole?: string;
-  submittedAt?: string;
-};
+import {useCallback, useState} from "react";
+import type {ReviewItem} from "@/lib/staff/content-read";
 
 const sectionLabels = {news: "最新消息", gallery: "活動相簿", brochure: "招生簡章"};
 const roleLabels: Record<string, string> = {director: "主任", office: "行政", teacher: "老師"};
 
-export default function ReviewManager() {
-  const [items, setItems] = useState<ReviewItem[]>([]);
-  const [loading, setLoading] = useState(true);
+export default function ReviewManager({initialItems}: {initialItems: ReviewItem[]}) {
+  const [items, setItems] = useState<ReviewItem[]>(initialItems);
+  const [loading, setLoading] = useState(false);
   const [busyId, setBusyId] = useState("");
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
@@ -29,8 +21,6 @@ export default function ReviewManager() {
     else setItems(result.items || []);
     setLoading(false);
   }, []);
-
-  useEffect(() => { void loadItems(); }, [loadItems]);
 
   async function review(id: string, action: "approve" | "reject") {
     setBusyId(id);

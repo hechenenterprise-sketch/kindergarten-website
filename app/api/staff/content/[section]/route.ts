@@ -1,6 +1,7 @@
 import {NextResponse} from "next/server";
 
 import {requireStaffRoles} from "@/lib/staff/authorization";
+import {readStaffContent, type ContentSection} from "@/lib/staff/content-read";
 import type {StaffRole} from "@/lib/staff/config";
 import {publishStaffContent, type StaffContentPayload, type StaffContentSection} from "@/lib/staff/content-publish";
 import {createStaffSanityClient, textToPortableText, uploadStaffAsset} from "@/lib/staff/sanity-write";
@@ -17,6 +18,7 @@ function text(formData: FormData, name: string) {
 }
 
 async function authorize(section: string) {
+  if (!Object.prototype.hasOwnProperty.call(permissions, section)) return null;
   const roles = permissions[section];
   if (!roles) return null;
   return requireStaffRoles(roles);
@@ -26,27 +28,7 @@ export async function GET(_request: Request, context: {params: Promise<{section:
   const {section} = await context.params;
   const authorization = await authorize(section);
   if (!authorization) return NextResponse.json({error: "沒有權限"}, {status: 403});
-  const canDelete = authorization.profile.role === "owner" || authorization.profile.role === "principal";
-
-  const sanity = createStaffSanityClient();
-  if (section === "news") {
-    const items = await sanity.fetch(`*[_type == "news"] | order(publishedAt desc){_id,title,category,summary,"content":pt::text(content),publishedAt}`);
-    return NextResponse.json({items, canDelete});
-  }
-  if (section === "gallery") {
-    const items = await sanity.fetch(`*[_type == "gallery"] | order(order asc, _createdAt desc){_id,title,description,order,"imageUrl":image.asset->url}`);
-    return NextResponse.json({items, canDelete});
-  }
-  if (section === "photos") {
-    const item = await sanity.fetch(`{
-      "home": *[_type == "homeSettings"][0]{_id,"heroImageUrl":heroImage.asset->url,"heroSecondaryImageUrl":heroSecondaryImage.asset->url,"heroTertiaryImageUrl":heroTertiaryImage.asset->url},
-      "about": *[_type == "aboutSettings"][0]{_id,"imageUrl":image.asset->url,"detailImageUrl":detailImage.asset->url}
-    }`);
-    return NextResponse.json({item, canDelete: false});
-  }
-
-  const item = await sanity.fetch(`*[_type == "brochure"] | order(_updatedAt desc)[0]{_id,title,publish,"fileName":pdf.asset->originalFilename,"pdfUrl":pdf.asset->url}`);
-  return NextResponse.json({item, canDelete});
+  return NextResponse.json(await readStaffContent(section as ContentSection, authorization.profile.role));
 }
 
 export async function DELETE(request: Request, context: {params: Promise<{section: string}>}) {

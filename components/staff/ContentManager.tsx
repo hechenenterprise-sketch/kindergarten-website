@@ -1,37 +1,19 @@
 "use client";
 
-import {FormEvent, useCallback, useEffect, useState} from "react";
-
-type Section = "news" | "gallery" | "brochure" | "photos";
-type ContentItem = {
-  _id: string;
-  title?: string;
-  category?: string;
-  summary?: string;
-  content?: string;
-  description?: string;
-  order?: number;
-  imageUrl?: string;
-  publish?: boolean;
-  fileName?: string;
-  pdfUrl?: string;
-};
-type PhotoSettings = {
-  home?: { _id?: string; heroImageUrl?: string; heroSecondaryImageUrl?: string; heroTertiaryImageUrl?: string };
-  about?: { _id?: string; imageUrl?: string; detailImageUrl?: string };
-};
+import {FormEvent, useCallback, useState} from "react";
+import type {ContentData, ContentItem, ContentSection, PhotoSettings} from "@/lib/staff/content-read";
 
 const categoryLabels: Record<string, string> = {school: "校務資訊", government: "政府資訊", activity: "活動資訊"};
 
-export default function ContentManager({section}: {section: Section}) {
-  const [items, setItems] = useState<ContentItem[]>([]);
-  const [brochure, setBrochure] = useState<ContentItem | null>(null);
-  const [photos, setPhotos] = useState<PhotoSettings>({});
+export default function ContentManager({section, initialData}: {section: ContentSection; initialData: ContentData}) {
+  const [items, setItems] = useState<ContentItem[]>(initialData.items || []);
+  const [brochure, setBrochure] = useState<ContentItem | null>(section === "brochure" ? initialData.item as ContentItem | null : null);
+  const [photos, setPhotos] = useState<PhotoSettings>(section === "photos" ? (initialData.item as PhotoSettings || {}) : {});
   const [editing, setEditing] = useState<ContentItem | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [deletingId, setDeletingId] = useState("");
-  const [canDelete, setCanDelete] = useState(false);
+  const [canDelete, setCanDelete] = useState(initialData.canDelete);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [formKey, setFormKey] = useState(0);
@@ -49,8 +31,6 @@ export default function ContentManager({section}: {section: Section}) {
     }
     setLoading(false);
   }, [section]);
-
-  useEffect(() => { void loadItems(); }, [loadItems]);
 
   function startEditing(item: ContentItem | null) {
     setEditing(item);

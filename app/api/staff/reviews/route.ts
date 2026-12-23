@@ -1,6 +1,7 @@
 import {NextResponse} from "next/server";
 
 import {requireStaffRoles} from "@/lib/staff/authorization";
+import {readPendingReviews} from "@/lib/staff/content-read";
 import {publishStaffContent, type StaffContentPayload, type StaffContentSection} from "@/lib/staff/content-publish";
 import {createStaffSanityClient} from "@/lib/staff/sanity-write";
 
@@ -10,11 +11,7 @@ export async function GET() {
   const authorization = await requireStaffRoles(["owner", "principal"]);
   if (!authorization) return NextResponse.json({error: "沒有權限"}, {status: 403});
 
-  const sanity = createStaffSanityClient();
-  const items = await sanity.fetch(`*[_type == "staffContentSubmission" && status == "pending"] | order(submittedAt asc){
-    _id, section, targetId, payloadJson, submittedByName, submittedByRole, submittedAt
-  }`);
-  return NextResponse.json({items});
+  return NextResponse.json({items: await readPendingReviews()});
 }
 
 export async function POST(request: Request) {
